@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3. Sınıf Toplama ve Çıkarma Testi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind Font Yapılandırması -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    },
+                    colors: {
+                        // Yeni Görseldeki Renk Paleti (Açık Tema)
+                        'theme-light-bg': '#f3f4f6',      // Açık dış arkaplan (Gri)
+                        'card-bg': '#ffffff',             // Quiz kartı arkaplanı (Beyaz)
+                        'option-bg': '#ffffff',           // Seçenek arkaplanı (Beyaz)
+                        'text-dark': '#1f2937',           // Soru ve temel metin rengi
+                        // Canlar için KALP renkleri (Kırmızı)
+                        'heart-red': '#EF4444',           // Dolu kalp rengi
+                        'heart-gray': '#9CA3AF',          // Boş kalp rengi
+                        // Seçenek harf rozet renkleri (Görseldeki gibi turuncu, mavi, pembe/kırmızı)
+                        'badge-orange': '#F97316',        // A
+                        'badge-blue': '#3B82F6',          // B
+                        'badge-pink': '#EC4899',          // C
+                        'score-bg': '#4B5563',            // Soru sayacı arka planı (Koyu Gri)
+                        'correct-green': '#10B981',       // Doğru geri bildirim yeşili
+                        'wrong-red': '#EF4444',           // Yanlış geri bildirim kırmızısı
+                        'option-border': '#E5E7EB',       // Seçenek kenarlığı (Hafif gri)
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Kareli defter arkaplanı */
+        body {
+            background-color: var(--tw-color-theme-light-bg);
+            background-image: linear-gradient(to right, #e5e7eb 1px, transparent 1px), 
+                              linear-gradient(to bottom, #e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Kart Stili */
+        .card {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            /* Yeni: Belirgin, kalın siyah kenarlık */
+            border: 4px solid #000000; 
+        }
+        /* Seçenek bloklarının temel stili */
+        .option-item {
+            background-color: var(--tw-color-option-bg);
+            transition: transform 0.2s, background-color 0.2s, border 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 1px solid var(--tw-color-option-border); /* Görseldeki soluk kenarlık */
+        }
+        .option-item:hover {
+            background-color: #f7f7f7;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        /* Seçim sonrası geri bildirim animasyonu */
+        .feedback {
+            animation: pulse-once 0.5s ease-out;
+            pointer-events: none !important;
+        }
+        @keyframes pulse-once {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.01); }
+        }
+        /* Doğru / Yanlış stil sınıfları */
+        .correct {
+            border: 2px solid var(--tw-color-correct-green) !important; 
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3) !important;
+        }
+        .wrong {
+            border: 2px solid var(--tw-color-wrong-red) !important;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.3) !important;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="font-sans flex items-center justify-center min-h-screen p-4">
+
+    <!-- Quiz Kartı -->
+    <div id="quiz-container" class="card bg-card-bg w-full max-w-lg rounded-2xl p-6 sm:p-8 transition-all duration-300">
+        
+        <!-- Üst Başlık: Canlar ve Soru Sayacı -->
+        <div class="flex justify-between items-center mb-8">
+            <!-- Canlar (Kalpler) -->
+            <div id="lives-container" class="flex gap-2">
+                <!-- Kalp SVG'si 4 kez tekrarlanacak -->
+            </div>
+            <!-- Soru Sayacı -->
+            <div id="question-counter" class="bg-score-bg text-white text-base font-semibold px-4 py-1 rounded-lg">
+                Soru 1/12
+            </div>
+        </div>
+
+        <!-- Soru Metni -->
+        <h2 id="question-text" class="text-3xl font-bold text-text-dark text-center mb-8 leading-relaxed" style="min-height: 100px;">
+            Soru metni buraya gelecek...
+        </h2>
+
+        <!-- Seçenekler Kapsayıcısı -->
+        <div class="mt-4">
+            <ul id="options-container" class="space-y-3">
+                <!-- Seçenekler JS ile dinamik olarak yüklenecek -->
+            </ul>
+        </div>
+        
+        <!-- Geri Bildirim Metni -->
+        <div id="feedback-container" class="h-8 mt-6 text-center text-xl font-bold">
+            <!-- JS ile 'Doğru!' veya 'Yanlış!' eklenecek -->
+        </div>
+    </div>
+
+    <!-- Sonuç Ekranı (Gizli) -->
+    <div id="result-container" class="card hidden bg-card-bg w-full max-w-lg rounded-2xl p-8 sm:p-10 text-center">
+        <h2 id="result-title" class="text-3xl font-bold text-text-dark mb-4">Test Bitti!</h2>
+        <p id="result-message" class="text-xl text-gray-600 mb-8">Puanınız: 10/12</p>
+        <button id="restart-button" class="bg-pencil-blue text-white font-bold text-lg px-10 py-3 rounded-full shadow-lg hover:bg-pencil-blue/80 transition duration-300 transform hover:scale-105">
+            Yeniden Başla
+        </button>
+    </div>
+
+    <script>
+        // --- SORU VERİLERİ (GÜNCEL PROBLEMLER) ---
+        const questions = [
+            {
+                // 520 - 180 + 250 = 590
+                question: "Bir markete 520 yumurta geldi. 180 tanesi satıldı. Daha sonra 250 tane daha geldi. Markette kaç yumurta vardır?",
+                options: [
+                    { text: "440", correct: false },
+                    { text: "590", correct: true },
+                    { text: "340", correct: false }
+                ]
+            },
+            {
+                // 480 - 160 + 220 = 540
+                question: "Bir kırtasiyede 480 kalem vardı. 160 tanesi satıldı. 220 kalem daha alındı. Kırtasiyede kaç kalem var?",
+                options: [
+                    { text: "540", correct: true },
+                    { text: "600", correct: false },
+                    { text: "320", correct: false }
+                ]
+            },
+            {
+                // 450 - 120 + 240 = 570
+                question: "Bir bakkalda 450 şeker vardı. 120 tanesi satıldı. Daha sonra 240 şeker daha geldi. Bakkalda kaç şeker oldu?",
+                options: [
+                    { text: "330", correct: false },
+                    { text: "570", correct: true },
+                    { text: "700", correct: false }
+                ]
+            },
+            {
+                // 750 - 300 + 280 = 730
+                question: "Bir depoda 750 paket süt vardı. 300 paket marketlere gönderildi. Daha sonra 280 paket daha geldi. Depoda kaç paket süt oldu?",
+                options: [
+                    { text: "730", correct: true },
+                    { text: "450", correct: false },
+                    { text: "1330", correct: false }
+                ]
+            },
+            {
+                // 530 - 200 + 190 = 520
+                question: "Bir fırında 530 ekmek vardı. 200 ekmek satıldı. 190 ekmek daha yapıldı. Fırında kaç ekmek var?",
+                options: [
+                    { text: "520", correct: true },
+                    { text: "330", correct: false },
+                    { text: "720", correct: false }
+                ]
+            },
+            {
+                // 430 - 150 + 260 = 540
+                question: "Bir kasada 430 TL vardı. 150 TL harcandı. Daha sonra 260 TL daha eklendi. Kasada kaç TL vardır?",
+                options: [
+                    { text: "280", correct: false },
+                    { text: "540", correct: true },
+                    { text: "840", correct: false }
+                ]
+            },
+            {
+                // 610 - 260 + 190 = 540
+                question: "Bir çiftçi 610 patates topladı. 260 patates sattı. Daha sonra 190 patates daha topladı. Çiftçinin elinde kaç patates var?",
+                options: [
+                    { text: "540", correct: true },
+                    { text: "350", correct: false },
+                    { text: "1060", correct: false }
+                ]
+            },
+            {
+                // 530 - 180 + 170 = 520
+                question: "Bir mağazada 530 tişört vardı. 180’i satıldı. 170 tişört daha geldi. Mağazada kaç tişört vardır?",
+                options: [
+                    { text: "520", correct: true },
+                    { text: "350", correct: false },
+                    { text: "700", correct: false }
+                ]
+            },
+            {
+                // 380 - 140 + 260 = 500
+                question: "Bir sınıfta 380 kitap vardı. 140 kitap ödünç verildi. Ardından 260 kitap daha geldi. Sınıfta şimdi kaç kitap var?",
+                options: [
+                    { text: "240", correct: false },
+                    { text: "500", correct: true },
+                    { text: "780", correct: false }
+                ]
+            },
+            {
+                // 540 - 210 + 180 = 510
+                question: "Bir çiftçinin 540 elması vardı. 210 elma sattı. Daha sonra 180 elma topladı. Şimdi kaç elması var?",
+                options: [
+                    { text: "510", correct: true },
+                    { text: "330", correct: false },
+                    { text: "930", correct: false }
+                ]
+            },
+            {
+                // 570 - 240 + 160 = 490
+                question: "Bir manavda 570 armut vardı. 240 tanesi satıldı. 160 armut daha geldi. Manavda kaç armut var?",
+                options: [
+                    { text: "400", correct: false },
+                    { text: "330", correct: false },
+                    { text: "490", correct: true }
+                ]
+            },
+            {
+                // 680 - 230 + 150 = 600
+                question: "Bir okul deposunda 680 su şişesi vardı. 230’u tüketildi. 150 şişe daha geldi. Depoda kaç şişe oldu?",
+                options: [
+                    { text: "600", correct: true },
+                    { text: "450", correct: false },
+                    { text: "1060", correct: false }
+                ]
+            }
+        ];
+
+        // --- DOM ELEMENTLERİ ---
+        const quizContainer = document.getElementById('quiz-container');
+        const livesContainer = document.getElementById('lives-container');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const resultContainer = document.getElementById('result-container');
+        const resultTitle = document.getElementById('result-title');
+        const resultMessage = document.getElementById('result-message');
+        const restartButton = document.getElementById('restart-button');
+        const feedbackContainer = document.getElementById('feedback-container'); 
+
+        // --- TEST DEĞİŞKENLERİ ---
+        let currentQuestionIndex = 0;
+        let lives = 4;
+        let score = 0;
+        let questionsShuffled = [];
+        const optionColors = ['badge-orange', 'badge-blue', 'badge-pink']; // Rozet renkleri
+        const optionLetters = ['A', 'B', 'C'];
+        
+        // --- TEMEL FONKSİYONLAR ---
+
+        // Testi Başlat
+        function startGame() {
+            currentQuestionIndex = 0;
+            lives = 4;
+            score = 0;
+            // Soruları karıştır (her testte farklı sıra)
+            questionsShuffled = questions.sort(() => Math.random() - 0.5);
+            
+            resultContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            
+            updateLivesDisplay();
+            showQuestion();
+        }
+
+        // Canları Güncelle
+        function updateLivesDisplay() {
+            // Kalp SVG'si (Can ikonu)
+            const heartSVG = (colorClass) => `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 text-${colorClass}">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                </svg>`;
+            
+            livesContainer.innerHTML = '';
+            
+            for (let i = 0; i < 4; i++) {
+                const color = i < lives ? 'heart-red' : 'heart-gray';
+                livesContainer.innerHTML += heartSVG(color);
+            }
+        }
+
+        // Soru Göster
+        function showQuestion() {
+            if (lives <= 0 || currentQuestionIndex >= questionsShuffled.length) {
+                showResult();
+                return;
+            }
+
+            const currentQuestion = questionsShuffled[currentQuestionIndex];
+            
+            // Soru sayacını güncelle
+            questionCounter.textContent = `Soru ${currentQuestionIndex + 1}/${questionsShuffled.length}`;
+            
+            // Soru metnini güncelle
+            questionText.textContent = currentQuestion.question;
+
+            // Eski seçenekleri temizle
+            optionsContainer.innerHTML = '';
+            feedbackContainer.innerHTML = ''; 
+
+            // Yeni seçenekleri oluştur
+            const shuffledOptions = currentQuestion.options.sort(() => Math.random() - 0.5);
+            
+            shuffledOptions.forEach((option, index) => {
+                const li = document.createElement('li');
+                li.className = 'option-item rounded-lg p-3 flex items-center cursor-pointer transition-all duration-200';
+                
+                // Harf rozetleri
+                const letterBadge = `<span class="flex items-center justify-center w-8 h-8 rounded-lg bg-${optionColors[index % 3]} text-white font-bold text-base mr-4 flex-shrink-0">${optionLetters[index % 3]}</span>`;
+                
+                li.innerHTML = `${letterBadge} <span class="text-text-dark text-lg">${option.text}</span>`;
+                
+                li.addEventListener('click', () => selectAnswer(option, li));
+                optionsContainer.appendChild(li);
+            });
+        }
+
+        // Cevap Seç
+        function selectAnswer(selectedOption, liElement) {
+            // Tüm seçenekleri tıklanamaz yap
+            const options = optionsContainer.querySelectorAll('li');
+            options.forEach(opt => opt.classList.add('feedback'));
+            
+            if (selectedOption.correct) {
+                // Doğru cevap
+                score++;
+                liElement.classList.add('correct');
+                feedbackContainer.innerHTML = `<span class="text-correct-green">Doğru!</span>`; 
+            } else {
+                // Yanlış cevap
+                lives--;
+                liElement.classList.add('wrong');
+                updateLivesDisplay();
+                feedbackContainer.innerHTML = `<span class="text-wrong-red">Yanlış!</span>`;
+                
+                // Doğru cevabı da göster
+                const correctOptionText = questionsShuffled[currentQuestionIndex].options.find(o => o.correct).text;
+                options.forEach(opt => {
+                    if (opt.querySelector('span:last-child').textContent === correctOptionText) {
+                        // Eğer yanlış cevap seçildiyse, doğru cevabın kenarlığını yeşil yap.
+                        if (!opt.classList.contains('wrong')) {
+                           opt.classList.add('correct'); 
+                        }
+                    }
+                });
+            }
+
+            // Otomatik geçiş
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1200); // 1.2 saniye bekle
+        }
+
+        // Sonucu Göster
+        function showResult() {
+            quizContainer.classList.add('hidden');
+            resultContainer.classList.remove('hidden');
+
+            if (lives <= 0) {
+                resultTitle.textContent = "Oyun Bitti!";
+                resultMessage.textContent = `Tüm canlarını kullandın. Toplam puanın: ${score}/${questionsShuffled.length}`;
+            } else {
+                resultTitle.textContent = "Tebrikler!";
+                resultMessage.textContent = `Testi başarıyla tamamladın! Toplam puanın: ${score}/${questionsShuffled.length}`;
+            }
+        }
+
+        // --- OLAY İZLEYİCİLER ---
+        restartButton.addEventListener('click', startGame);
+
+        // --- Testi Başlat ---
+        document.addEventListener('DOMContentLoaded', startGame);
+
+    </script>
+</body>
+</html>
